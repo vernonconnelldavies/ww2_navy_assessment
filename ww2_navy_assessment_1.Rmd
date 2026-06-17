@@ -1,0 +1,404 @@
+---
+title: "ww2_navy_assessment_1"
+author: "Vernon Davies"
+date: "2025-04-10"
+output: html_document
+bibliography: citations.bib #followed Youtube video (listed at bottom of this document) on how to implement the R Markdown bibliography and citation system within Markdown
+---
+
+```{r setup,include=FALSE,echo=FALSE,message=FALSE,warning=FALSE}
+knitr::opts_chunk$set(echo = FALSE,message=FALSE,warning=FALSE,comment=NA)
+library(tidyverse) #this is our standard tidyverse package that we have used many times in lectures and in the skills test
+library(rmdwc)#needed for the word count tool at the bottom of the report
+ #I will set the seed at 1 so as to make my work reproducible for the marker of this assignment
+library(knitr) #to display our tables in Markdown
+library(ggraph)#from our lecture classes on networks
+library(igraph)#from our lecture classes on networks
+```
+
+**Summary of Findings**
+
+
+Thames (submarine), Pegasus (aircraft carrier), Warspite (battleship), Royal Oak (battleship) and Hood (battlecruiser) are the most important of the ships in this timeframe in this communication network. 
+
+In the following report Fruchterman Reingold diagrams are looked at (both weighted and unweighted). In this dataset both Morse and Radio communication is used so separate FR diagrams are used for both of these communication types. There is also one for both (the total of MOrse and Radio) and one unweighted one. Other data visualization techniques are used to explore the data too: a count of durations (colour coded by type), a look an addition total of Morse, Radio (both source and recipient).
+
+If the following dataset was to fall into Axis hands, which is not an unreasonable scenario, and the following network analysis carried out (it would have to be by hand as R Markdown and computers were not available in WW2) it would be the recommendation of the Axis high command to target the above important ships to disrupt the Allied communication network since these are key nodes being used to transfer information amongst that network of ships.
+
+
+
+**Synopsis**
+
+For this assignment we were given a WW2 navy communication network to analyse with our network theory learnt in class. The following communication took place is a specified time window.
+
+Any Scottish or English university student is familiar with World War Two. The Allied forces were Britain, USA and the Soviet Union. The Axis forces were Japan, Germany and Italy. In WW2 the German high command decided on a submarine campaign whereby use of submarines would attempt to sink the British merchant ships and other ships sailing above the water across the Atlantic ocean and the English channel and other waters @noauthor_u-boat_2025. During WW2, Britain depended on vital supplies of food, equipment and raw materials from overseas, notably from North America and the Empire (9). The Allies had 3 objectives: blockade of the Axis powers in Europe, security of Allied sea movements, and freedom to project military power across seas @noauthor_battle_2025. The German strategy changed over time as the Allies adapted to their methods and new technologies such as radar and sonar became available (10) @noauthor_pacific_nodate.
+In network theory not all nodes in a network are equal, some nodes have more connections than others. In this report we will talk about nodes with more connections as being more social than others for ease of language.
+
+**Different Types of Ships on the battlefield**
+
+Obviously a submarine is a boat that moves underwater (so warship crew sailing on the surface of the sea couldn't see it until sonar technology came along). Submarines were effective on the offense @noauthor_submarine_2025 and used torpedoes often to target merchant ship (themselves carrying food and supplies). Battleships tended to be big ships, that were well armored with lots of firepower @noauthor_battleship_nodate, although less fast than cruisers. Cruisers were faster and smaller @noauthor_cruiser_2025, able to maneuver about the battlefield more nimbly. Obviously aircraft carriers were large ships capable of allowing warplanes to take off from thereby protecting the fleet from attack from the skies (which fleets were vulnerable to). A destroyer is a type of ship specifically used to hunt submarines @noauthor_destroyer_nodate. Our fleet in our network has no destroyers. Our fleet in our network has no merchant navy ships. A battlecruiser is a heavily armed warship that is lighter, faster and more maneuverable than a battleships @noauthor_definition_nodate. An escort carrier is smaller than a normal aircraft carrier typically used as an anti submarine escort for a convoy or task force (16).
+
+
+**Communication**
+
+It can be difficult to imagine a world in which communication is not available pretty much everywhere, 24/7 at the click of a button on our smartphones. Again, obvious background knowledge of any British university student is that battle of encryption during WW2. Britain and the Allies attempted to crack the Enigma code at Bletchley park and ultimately succeeded @noauthor_enigma_2025. The Germans were reliant on the Enigma to keep their communication secret from the Allies. Once the Enigma code system was cracked the Allies could listen into German communication and decipher it and then use the information to know what the enemy communication messages were saying. Ultimately knowing what the enemy was saying was a massive advantage in this time of modern technology.
+It might not be obvious to a person in 2025 that there were no satellites in WW2 so communication was done via radio signal primarily. Morse code @noauthor_morse_2025 could also be done via light signals (lanterns or torches) or Telegraph wire or by Radio transmission. Morse was a system of long and short signals as opposed to voice messages delivered by radio. Morse code is considered a much more reliable communication method than more modern means since its signals need much less broadcasting power than voice messages @theisen_morse_2023. One of the advantages of using Morse over voice communication is that vast distances can be achieved using relatively low power in comparison to voice modes. Many Morse operators tend to transmit using fairly low power and have great success in contacting (radio operators) around the world @noauthor_so_2020. Morse, surprisingly can be received by (radio operators) when conditions are relatively poor. In these poor conditions the use of voice communication is virtually impossible. Morse however is slower (longer duration for same message size) than a radio voice message @noauthor_morse_nodate. 
+
+**Fleet makeup**
+
+We have 5 aircraft carriers, 4 battleships, 2 submarines, 2 repair ships, 2 escort carriers, 4 cruisers, 1 battlecruiser. 
+Overall it seems with 5 aircraft carriers and 2 escort carriers this fleet is very much geared to provide a lot of war planes to our fleet. Most aircraft during World War II could hold only a small amount of fuel; so flying to the place where they were needed was not always practical. A carrier could take the planes much closer to the site of battle @noauthor_world_2019. Most aircraft carriers in World War II carried three types of planes.
+
+
+1. *Fighter* - The fighter plane's main job was to protect the carrier from attacking bombers and to protect the carrier's bombers from other fighter planes.
+
+
+2. *Torpedo Bomber* - Torpedo bombers carried a torpedo that would be dropped into the water to try and sink another carrier or enemy warship.
+
+
+3. *Dive Bomber* - Dive bombers carried bombs that would be dropped on top of a ship or target. They would fly up high and then dive straight down on their target, dropping bombs @noauthor_world_nodate.
+
+
+
+
+Firstly we will take a look at our uncleaned dataset and look at the type of data in each column:
+
+```{r}
+ww2_navy<-read.csv("https://raw.githubusercontent.com/vernonconnelldavies/statistics_2/refs/heads/main/navy_comms.csv")
+ww2_navy_key<-read.csv("https://raw.githubusercontent.com/vernonconnelldavies/statistics_2/refs/heads/main/navy_extra.csv") #I uploaded the CSV files to my github profile for ease of access
+
+knitr::kable(head(ww2_navy)) #First we have have a look at the data
+str(ww2_navy) #this command tells what type of data our columns are
+```
+
+
+We will now display the ship key so the reader can see what type of ship each of the navy ships are:
+
+```{r}
+knitr::kable(head(ww2_navy_key,20)) #displays the full ship key, there are few than 20 ships types so the '20' is sort of redundant.
+```
+
+
+```{r}
+#clean out our data first of zero values
+ww2_navy_new <- ww2_navy[apply(ww2_navy!=0, 1, all),] #here I had to remove the '0' duration messages, I Googled and found the following site suggestion #https://www.statology.org/r-remove-rows-with-any-zero/
+```
+
+We will now clean out our data of zero values since a zero minute message doesn't make sense.
+
+```{r}
+knitr::kable(head(ww2_navy_new))
+```
+
+Next we will perform some R operations in order to make our data more viewable and combine the datasets. We will remove the 'HMS' part of our ship names because its obvious each ship is called HMS (Her Majesty's ship). We will add the type of ship in brackets so the viewer can easily see what type of ship each of the named ships are. This is all for ease of viewing.
+
+```{r}
+#we will now combine our datasets for ease of viewing (so we don't have to keep looking back at our ship type key, we will also clean it all up for simple viewing with some simple R operations)
+ww2_navy_new$Source <- gsub('HMS', '',ww2_navy_new$Source) #first remove the obvious 'HMS' from all ships #https://sparkbyexamples.com/r-programming/remove-character-from-string-in-r/
+ww2_navy_new$Recipient <- gsub('HMS', '',ww2_navy_new$Recipient)
+
+ww2_navy_key$asset<-gsub('HMS', '',ww2_navy_key$asset)
+
+ww2_navy_new$radio_or_morse<-ww2_navy_new$Type #rename the 'Type' to 'radio_or_morse' to get rid of the capital letter plus R seems to use 'type' for other stuff so don't want to get confused ourselves or confuse R
+ww2_navy_new$Type<-NULL #remove the old column since we have the renamed one
+#https://stackoverflow.com/questions/4605206/drop-data-frame-columns-by-name
+
+
+ww2_navy_joined<-inner_join(ww2_navy_new,ww2_navy_key,by=c('Source'='asset'))#used DeepSeek AI here in the 'by=c('Source'='asset')' section. I fed the code block into the AI site and it pointed out the mistake and suggested a solution. I emailed Paula regarding the use of AI and she said as long as I cite the AI I can use it (just to check)
+#first we are dealing with the source of the messages (renaming them so the ship type is displayed in brackets)
+ww2_navy_joined$source_type<-ww2_navy_joined$type #renaming
+ww2_navy_joined$type<-NULL #getting rid of old column
+
+
+ww2_navy_joined$source_full_1<-paste(ww2_navy_joined$Source,ww2_navy_joined$source_type,sep=' (') #here I combined two columns (their strings) and I used the separator 'open bracket'
+ww2_navy_joined$source_full_2<-paste(ww2_navy_joined$source_full_1,')') #here I added a closed bracket to the final column product for neatness and ease of viewing by the reader of the report
+
+#https://www.r-bloggers.com/2024/10/how-to-combine-two-columns-into-one-in-r-with-examples-in-base-r-and-tidyr/
+
+
+ww2_navy_joined$source_full_1<-NULL #get rid of old column
+ww2_navy_joined$source_full<-ww2_navy_joined$source_full_2 #rename our column for east of use
+ww2_navy_joined$source_full_2<-NULL #get rid of old column
+ww2_navy_joined$source_type<-NULL #get rid of old column
+ww2_navy_joined$Source<-NULL #get rid of old column
+
+#at this point I ran the dataset to check our final result however I have removed this line of code for the report since it worked fine and I don't need it to display for the reader
+
+ww2_navy_joined<-inner_join(ww2_navy_joined,ww2_navy_key,by=c('Recipient'='asset')) #jion by recipient this time using code suggested by DeepSeek AI bot (see above)
+ww2_navy_joined$recipient_type<-ww2_navy_joined$type #rename
+ww2_navy_joined$type<-NULL #delete old column
+
+ww2_navy_joined$recipient_full_1<-paste(ww2_navy_joined$Recipient,ww2_navy_joined$recipient_type,sep=' (') #join the 2 columns using 'paste' and with open bracket separator
+ww2_navy_joined$recipient_full_2<-paste(ww2_navy_joined$recipient_full_1,')') #add closed bracket to the end
+
+ww2_navy_joined$recipient_full_1<-NULL #delete old column
+ww2_navy_joined$recipient_full<-ww2_navy_joined$recipient_full_2 #rename
+ww2_navy_joined$recipient_full_2<-NULL #delete old column
+ww2_navy_joined$recipient_type<-NULL #delete old column
+ww2_navy_joined$Recipient<-NULL #delete old column
+
+#igraph is quite particular on the order and the naming of the columns, that's why I did so much renaming (and later I did some reordering)
+
+ww2_navy_joined$recipient<-ww2_navy_joined$recipient_full#rename for cleanliness
+ww2_navy_joined$recipient_full<-NULL #delete old column
+ww2_navy_joined$source<-ww2_navy_joined$source_full #rename
+ww2_navy_joined$source_full<-NULL #delete old column
+
+```
+
+
+
+
+
+```{r}
+ww2_navy_joined<-ww2_navy_joined[,c('source','recipient',"radio_or_morse",'duration')] #igraph doesn't seem to take the data properly if the columns are not in the right order so I have reordered the columns
+#https://stackoverflow.com/questions/5620885/how-does-one-reorder-columns-in-a-data-frame
+ww2_navy_igraph_1<-graph_from_data_frame(ww2_navy_joined)#we will create our igraph as per instruction from Paula's lectures
+
+```
+
+
+
+For our first graph we will look at the distribution of durations, and colour code the morse and radio signals (for the different types of communication).
+We can see there is a nice Normal distribution of duration size. 
+
+```{r}
+ggplot(ww2_navy_joined,aes(x=duration,fill=radio_or_morse))+geom_histogram()#this plot will look at the count of the communication message duration, and the type of communication (whether Morse or radio)
+```
+
+
+
+
+```{r}
+set.seed(123) #we set the seed so that our network map stays the same on repeated runs, as per Paula's lectures
+a<-grid::arrow(type="closed",length=unit(0.25,'cm'))#this is the arrow to show which ship is source and which ship is recipient.
+
+ggraph(ww2_navy_igraph_1,layout='fr')+ #fruchterman-reingold algorithm from class lectures, I more or less kept Paula's code template the same apart from changing some of the colours for ease of viewing
+  geom_edge_link(arrow=a,end_cap=circle(0.25,'cm'),colour='lightblue') +
+  geom_node_point(colour='orange',size=4,repel=TRUE) + #added 'repel' to repel the node names 
+  geom_node_text(aes(label=name),colour='black',size=4)+
+  theme_void()+
+  labs(title = "WW2 Navy Unweighted Communications Network") #title to keep this organized
+```
+
+Here we use an unweighted Fruchterman-Reingold Layout to show our ship communication network diagram. Fruchterman-Reingold is an algorithm used for force-directed graph drawing, which is a way of visualizing graph structures in a 2D or 3D space.The Fruchterman-Reingold algorithm works by simulating a physical system in which the nodes of a graph are treated as objects with electrical charges and the edges of the graph are treated as springs @karobben_fruchterman_2023.
+In an unweighted diagram the code treats each edge as having equal importance. 
+We can see in our diagram HMS Warspite is almost exactly in the centre and it is a battleship so perhaps it is the flagship with the fleet leader (the admiral?). HMS Warspite is obviously a high degree node and a hub node (important node). Another example of a hub node would be Google.com on the internet network. HMS Nelson and HMS Royal Oak (two battleships) are also right in the centre indicating they are also high degree nodes and very much doing a lot of the communicating.
+However there are a few more ships to note: HMS Hood is a battlecruiser that seems to have an important part in the network. HMS Pegasus and HMS Courageous also have a lot of communications (they are in centre of the FR diagram). HMS Unicorn too has a lot of connections and seems to be yielding an important role in the fleet in this time window.
+
+
+There could be different reasons why these ships were more social than the others. Perhaps their designated area of the battlefield had more enemy activity, perhaps the Allied command gave them more important tasks, perhaps a mistake was made somewhere and these ships had to work together to rectify it. We can continue to speculate.
+
+
+
+Number of connections into each ship:
+
+```{r}
+sort(degree(ww2_navy_igraph_1, mode="in"),decreasing=TRUE)#from week 9 notes
+
+
+```
+
+Number of connections out of each ship:
+
+```{r}
+sort(degree(ww2_navy_igraph_1, mode="out"),decreasing=TRUE) #from week 9 notes
+```
+
+Number of connections out of and in (total) for each ship:
+
+```{r}
+sort(degree(ww2_navy_igraph_1, mode="total"),decreasing=TRUE) #from week 9 notes
+```
+
+So we can see HMS Unicorn is the most social of all the ships in terms of most radio and Morse signals per se. HMS Royal Oak and HMS Warspite also have lots of incoming and outgoing communications. An important thing to note is this does not take into account duration of messages. It would make sense that after a fleet battle there would be lot of communications going to the repair ship and the battleships (probably where the leader of the fleet is) would be directing.
+
+
+
+
+```{r}
+ww2_navy_joined %>% #we will first look at radio messages and their duration. Radio messages pack more information in per minute compared to Morse messages (see communication section earlier)
+  filter(radio_or_morse=='radio') %>% #here we take radio signals 
+  count(recipient,duration) %>% #here we count the number of each duration of radio signals
+  mutate(product=n*duration) %>% #here we multiply the count by the duration to get the total duration product
+  group_by(recipient) %>% #here we group by for use with summarise later
+  summarise(total=sum(product)) %>% #here we add up all the group product for preparation with our graph
+  ggplot(aes(reorder(recipient,total),y=total))+geom_col(fill='lightblue')+coord_flip()+ggtitle('total Radio duration by warship recepient')#the reorder function was taken from my skills test 1 submission. https://www.statology.org/ggplot-sort-bars-by-value/
+
+```
+
+We can see Royal Oak, Upholder and Unicorn are the top results. 
+
+
+```{r}
+ww2_navy_joined %>% #we will first look at radio messages and their duration. Radio messages pack more information in per minute compared to Morse messages (see communication section earlier)
+  filter(radio_or_morse=='radio') %>% #here we take radio signals 
+  count(source,duration) %>% #here we count the number of each duration of radio signals
+  mutate(product=n*duration) %>% #here we multiply the count by the duration to get the total duration product
+  group_by(source) %>% #here we group by for use with summarise later
+  summarise(total=sum(product)) %>% #here we add up all the group product for preparation with our graph
+  ggplot(aes(reorder(source,total),y=total))+geom_col(fill='deeppink1')+coord_flip()+ggtitle('total Radio duration by warship source')#the reorder function was taken from my skills test 1 submission. https://www.statology.org/ggplot-sort-bars-by-value/
+```
+
+
+We can see Warspite, Unicorn and Thames are the top performers. 
+
+
+```{r}
+ww2_navy_joined %>% #we will first look at radio messages and their duration. Radio messages pack more information in per minute compared to Morse messages (see communication section earlier)
+  filter(radio_or_morse=='morse') %>% #here we take radio signals 
+  count(recipient,duration) %>% #here we count the number of each duration of radio signals
+  mutate(product=n*duration) %>% #here we multiply the count by the duration to get the total duration product
+  group_by(recipient) %>% #here we group by for use with summarise later
+  summarise(total=sum(product)) %>% #here we add up all the group product for preparation with our graph
+  ggplot(aes(reorder(recipient,total),y=total))+geom_col(fill='lightgreen')+coord_flip()+ggtitle('total Morse duration by warship recepient')#the reorder function was taken from my skills test 1 submission. https://www.statology.org/ggplot-sort-bars-by-value/
+```
+
+
+We can see Courageous, Ark Royal and Hood are the top performers here. 
+
+
+```{r}
+ww2_navy_joined %>% #we will first look at radio messages and their duration. Radio messages pack more information in per minute compared to Morse messages (see communication section earlier)
+  filter(radio_or_morse=='morse') %>% #here we take radio signals 
+  count(source,duration) %>% #here we count the number of each duration of radio signals
+  mutate(product=n*duration) %>% #here we multiply the count by the duration to get the total duration product
+  group_by(source) %>% #here we group by for use with summarise later
+  summarise(total=sum(product)) %>% #here we add up all the group product for preparation with our graph
+  ggplot(aes(reorder(source,total),y=total))+geom_col(fill='orange')+coord_flip()+ggtitle('total Morse duration by warship source')#the reorder function was taken from my skills test 1 submission. https://www.statology.org/ggplot-sort-bars-by-value/
+```
+
+
+We can see the Thames, Royal Oak and Unicorn are the top performers here. 
+
+
+
+
+
+```{r}
+#weighted Fruchterman-Reingold layout
+set.seed(123)
+ww2_navy_joined_2<-ww2_navy_joined#igraph seems to get confused if your columns are in a specified format of 'source,' 'recipient' and 'weight' so I will rename the columns and remove the ones that will confuse it
+ww2_navy_joined_2$weight<-ww2_navy_joined_2$duration #rename column
+ww2_navy_joined_2$radio_or_morse<-NULL #delete column
+ww2_navy_joined_2$duration<-NULL #delete column
+
+
+
+usw_g<-graph_from_data_frame( #for this piece of code I referred to the March 17th lecture done by Paula, it was initially quite tricky getting the weighted FR diagram but I got there in the end, igraph was fussy about the input format
+  d=ww2_navy_joined_2,  
+  directed = TRUE
+)
+usw_g
+is_weighted(usw_g) #check if our igraph is weighted as we want
+#and our result shows our igraph is weighted
+
+a<-grid::arrow(type="closed",length=unit(0.25,'cm'))
+
+ggraph(usw_g,layout='fr')+ #fruchterman-reingold algorithm from class lectures
+  geom_edge_link(arrow=a,end_cap=circle(0.25,'cm'),colour='lightblue',aes(edge_alpha=weight)) + #here I also added 'aes(alpha=weight)' at the suggestion of DeepSeek
+  geom_node_point(colour='orange',size=4) +
+  geom_node_text(aes(label=name),colour='black',size=4)+
+  theme_void()+
+  labs(title = "WW2 Navy Weighted Communications Network")
+```
+In our weighted Fruchterman Reingold layout we can see how duration affects the layout. The duration of each interaction is now playing a part on the ships place in the diagram. We can see Courageous the Aircraft Carrier is almost in the centre now although Warspite, Nelson and Royal Oak are nearby. Please note this layout has both Morse and Radio communications. Looking at where our important ships are from our previous FR diagram we can see HMS Hood, HMS Courageous and HMS Pegasus all in the centre again. Unicorn the repair ship is also there however this time we HMS Cornwall in the centre where in our previous FR diagram is was on the periphery of the diagram.
+
+
+```{r}
+ww2_navy_joined_3<-ww2_navy_joined #now just for the Morse FR diagram
+ww2_navy_joined_3<-filter(ww2_navy_joined_3,radio_or_morse=='morse') #selecting of Morse data
+ww2_navy_joined_3$weight<-ww2_navy_joined_3$duration #rename column
+ww2_navy_joined_3$radio_or_morse<-NULL #delete column
+ww2_navy_joined_3$duration<-NULL #delete column
+ww2_navy_joined_3 #check our dataset is the way we want it before putting it to the igraph
+
+usw_g_2<-graph_from_data_frame( #for this piece of code I referred to the March 17th lecture done by Paula, it was initially quite tricky getting the weighted FR diagram but I got there in the end, igraph was fussy about the input format
+  d=ww2_navy_joined_3,  
+  directed = TRUE
+)
+usw_g_2
+is_weighted(usw_g_2) #check if our igraph is weighted as we want
+#and our result shows our igraph is weighted
+
+a<-grid::arrow(type="closed",length=unit(0.25,'cm'))
+
+ggraph(usw_g_2,layout='fr')+ #fruchterman-reingold algorithm from class lectures
+  geom_edge_link(arrow=a,end_cap=circle(0.25,'cm'),colour='lightblue',aes(edge_alpha=weight)) + #here I also added 'aes(alpha=weight)' at the suggestion of DeepSeek
+  geom_node_point(colour='orange',size=4) +
+  geom_node_text(aes(label=name),colour='black',size=4)+
+  theme_void()+
+  labs(title = "WW2 Navy Weighted Morse Network")
+```
+
+
+HMS Eagle is the one that is slightly out of sight on the left it should be noted. Now in our weighted Morse FR diagram we have many familiar faces but we also have a few new characters. Hood is again right in the centre, Warspite, Thames, Royal Oak, Courageous. However Pegasus is now on the periphery. HMS Audacity, a new face is now in the centre where in previous diagrams it was on the periphery. HMS Belfast is now also in the centre. HMS Activity is now also in the centre. HMS Ark Royal has not been mentioned so far but it has been in the centre area in previous diagrams but is not a bit closer to the centerpoint. HMS Nelson is now at the periphery. HMS Unicorn too is on the periphery now.
+
+```{r}
+ww2_navy_joined_4<-ww2_navy_joined #now just for the Radio FR diagram
+ww2_navy_joined_4<-filter(ww2_navy_joined_4,radio_or_morse=='radio') #selecting of radio data
+ww2_navy_joined_4$weight<-ww2_navy_joined_4$duration #rename column
+ww2_navy_joined_4$radio_or_morse<-NULL #delete column
+ww2_navy_joined_4$duration<-NULL #delete column
+ww2_navy_joined_4 #check our dataset is the way we want it before putting it to the igraph
+
+usw_g_3<-graph_from_data_frame( #for this piece of code I referred to the March 17th lecture done by Paula, it was initially quite tricky getting the weighted FR diagram but I got there in the end, igraph was fussy about the input format
+  d=ww2_navy_joined_4,  
+  directed = TRUE
+)
+usw_g_3
+is_weighted(usw_g_3) #check if our igraph is weighted as we want
+#and our result shows our igraph is weighted
+
+a<-grid::arrow(type="closed",length=unit(0.25,'cm'))
+
+ggraph(usw_g_3,layout='fr')+ #fruchterman-reingold algorithm from class lectures
+  geom_edge_link(arrow=a,end_cap=circle(0.25,'cm'),colour='lightblue',aes(edge_alpha=weight)) + #here I also added 'aes(alpha=weight)' at the suggestion of DeepSeek
+  geom_node_point(colour='orange',size=4,repel=TRUE) +
+  geom_node_text(aes(label=name),colour='black',size=4)+
+  theme_void()+
+  labs(title = "WW2 Navy Weighted Radio Network")
+```
+
+
+And finally we have our weighted Radio FR diagram. We now have Royal Oak, Hermes, Hood, Upholder, Audacity, Unicorn, Warspite, Activity, Pegasus, Nelson and Thames in the centre. Courageous, Belfast and Ark Royal are now on the periphery.
+
+**Conclusion**
+
+In conclusion firstly we will start with our least influential ships. Royal Sovereign, Eagle, Jamaica and Albatross are on the periphery in all 4 diagrams. Hermes, Cornwall, Upholder and Dido and Belfast are in the centre in 1 and on the periphery in 3. Activity is in the centre in 2 and on the periphery in 2. Audacity, Pegasus and Ark Royal, Courageous and Nelson and Unicorn are in the centre in 3 and on the periphery in 1. Thames, Warspite, Royal Oak, Hood are in the centre in all 4 diagrams.
+
+Since Thames (submarine), Pegasus (aircraft carrier), Warspite (battleship), Royal Oak (battleship) and Hood (battlecruiser) are the most social of the ships in this timeframe, the Axis forces should focus its firepower on these five ships to disrupt this Allied communication network as much as possible (if that is the Axis priority and assuming these ships have normal armor as opposed to heavy armor).
+
+The Allied forces should seek to protect these ships as much as possible though of course the Allies will have other priorities too.
+
+
+**Citation System**
+
+
+Please note there were a couple of website reference pages would not work with Bibtex and Zotero. A quick Google of the problems suggested perhaps these websites block bots from collecting information on their sites. Although the reason could be something entirely different also. The suggested reference system was used as much as possible however.
+
+For our references the following Youtube video was used to help format the citation system in this R markdown file.
+
+https://www.youtube.com/watch?v=q7urGPiCuwY
+
+Some of the citations had an error when using the Zotero website. These will be listed below:
+
+9. 
+https://www.iwm.org.uk/history/the-convoys-that-helped-save-britain-during-the-second-world-war
+
+10. https://www.iwm.org.uk/history/how-radar-gave-britain-the-edge-in-the-battle-of-britain
+
+16. https://www.collinsdictionary.com/dictionary/english/escort-carrier
+
+```
+
+
+
+
+Here is a word count for this document:
+
+```{r }
+files<-"ww2_navy_assessment_1.Rmd"
+rmdcount(files)
+```
+
